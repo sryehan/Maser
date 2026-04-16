@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diamond Maser Designer | NV-Center Resonator at 2.87 GHz</title>
+    <script src="https://cdn.plot.ly/plotly-3.1.0.min.js" charset="utf-8"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.7.0/math.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #eee;
+            line-height: 1.6;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #0f3460, #1a1a2e);
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 3px solid #e94560;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header h1 span {
+            color: #e94560;
+        }
+        
+        .header p {
+            color: #ccc;
+            font-size: 1.1rem;
+        }
+        
+        .paper-ref {
+            background: rgba(233, 69, 96, 0.2);
+            display: inline-block;
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            font-family: monospace;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .two-columns {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+        }
+        
+        .control-panel {
+            background: rgba(15, 52, 96, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(233, 69, 96, 0.3);
+            height: fit-content;
+            position: sticky;
+            top: 2rem;
+        }
+        
+        .control-panel h2 {
+            color: #e94560;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+            border-bottom: 2px solid #e94560;
+            display: inline-block;
+        }
+        
+        .param-group {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .param-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .param-group .param-name {
+            color: #e94560;
+            font-family: monospace;
+        }
+        
+        .param-group input {
+            width: 100%;
+            padding: 0.5rem;
+            background: #1a1a2e;
+            border: 1px solid #e94560;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .param-group .value-display {
+            display: inline-block;
+            margin-top: 0.3rem;
+            font-size: 0.85rem;
+            color: #aaa;
+            font-family: monospace;
+        }
+        
+        .param-group .unit {
+            color: #e94560;
+        }
+        
+        .readonly-value {
+            background: #0f3460;
+            padding: 0.5rem;
+            border-radius: 5px;
+            margin-top: 0.5rem;
+            font-family: monospace;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        
+        .metrics {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+        
+        .metric {
+            margin: 0.5rem 0;
+            padding: 0.5rem;
+            background: rgba(233, 69, 96, 0.1);
+            border-radius: 5px;
+        }
+        
+        .metric .label {
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+        
+        .metric .value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #e94560;
+        }
+        
+        .plot-area {
+            background: rgba(15, 52, 96, 0.5);
+            border-radius: 15px;
+            padding: 1rem;
+        }
+        
+        .plot-card {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .plot-card h3 {
+            color: #e94560;
+            margin-bottom: 1rem;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 0.2rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-left: 1rem;
+        }
+        
+        .status-good {
+            background: #2ecc71;
+            color: #1a1a2e;
+        }
+        
+        .status-warning {
+            background: #f39c12;
+            color: #1a1a2e;
+        }
+        
+        .status-bad {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 2rem;
+            background: #0f3460;
+            margin-top: 2rem;
+            font-size: 0.85rem;
+        }
+        
+        @media (max-width: 900px) {
+            .two-columns {
+                grid-template-columns: 1fr;
+            }
+            .control-panel {
+                position: static;
+            }
+        }
+        
+        button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 1rem;
+            width: 100%;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            background: #ff6b81;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔬 Diamond Maser Designer <span>| 2.87 GHz NV-Center</span></h1>
+        <p>Interactive parameter explorer for room-temperature solid-state masers</p>
+        <div class="paper-ref">
+            📄 Based on Zollitsch & Breeze, Phys. Rev. A 111, 053714 (2025)
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="two-columns">
+            <!-- Left: Control Panel -->
+            <div class="control-panel">
+                <h2>⚙️ Resonator Parameters</h2>
+                
+                <div class="param-group">
+                    <label><span class="param-name">🎯 Target Frequency</span> (f₀)</label>
+                    <input type="range" id="freq_target" min="2.5" max="3.2" step="0.001" value="2.87">
+                    <div><span class="value-display" id="freq_target_val">2.870</span> <span class="unit">GHz</span></div>
+                </div>
+                
+                <div class="param-group">
+                    <label><span class="param-name">💎 Substrate εᵣ</span> (Dielectric Constant)</label>
+                    <input type="range" id="epsilon_r" min="5" max="15" step="0.1" value="10.0">
+                    <div><span class="value-display" id="epsilon_r_val">10.0</span> <span class="unit"></span></div>
+                    <div class="readonly-value">Sapphire (Reference: 9.4-10.0)</div>
+                </div>
+                
+                <div class="param-group">
+                    <label><span class="param-name">📏 Ring Radius</span> (R_outer)</label>
+                    <input type="range" id="ring_radius" min="3" max="8" step="0.1" value="5.0">
+                    <div><span class="value-display" id="ring_radius_val">5.00</span> <span class="unit">mm</span></div>
+                </div>
+                
+                <div class="param-group">
+                    <label><span class="param-name">🔗 Coupling Gap</span> (g_coupling)</label>
+                    <input type="range" id="coupling_gap" min="0.05" max="0.5" step="0.01" value="0.15">
+                    <div><span class="value-display" id="coupling_gap_val">0.150</span> <span class="unit">mm</span></div>
+                    <div class="readonly-value">Critical coupling: β ≈ 1 at 0.15 mm</div>
+                </div>
+                
+                <div class="param-group">
+                    <label><span class="param-name">🎛️ Q-factor (Loaded)</span> (Q_L)</label>
+                    <input type="range" id="q_factor" min="500" max="20000" step="100" value="5000">
+                    <div><span class="value-display" id="q_factor_val">5000</span></div>
+                </div>
+                
+                <div class="param-group">
+                    <label><span class="param-name">⚡ Spin Concentration</span> (n)</label>
+                    <input type="range" id="spin_conc" min="1e15" max="1e18" step="1e16" value="5e16">
+                    <div><span class="value-display" id="spin_conc_val">5.0e16</span> <span class="unit">cm⁻³</span></div>
+                </div>
+                
+                <div class="param-group">
+                    <label><span class="param-name">🔆 Optical Pump Rate</span> (w_opt)</label>
+                    <input type="range" id="pump_rate" min="10" max="500" step="10" value="200">
+                    <div><span class="value-display" id="pump_rate_val">200</span> <span class="unit">s⁻¹</span></div>
+                </div>
+                
+                <div class="metrics">
+                    <h3 style="color:#e94560; margin-bottom:1rem;">📊 Performance Metrics</h3>
+                    <div class="metric">
+                        <div class="label">Collective Cooperativity (C)</div>
+                        <div class="value" id="cooperativity">--</div>
+                    </div>
+                    <div class="metric">
+                        <div class="label">Purcell Factor (F_m)</div>
+                        <div class="value" id="purcell">--</div>
+                    </div>
+                    <div class="metric">
+                        <div class="label">Unloaded Q (Q₀)</div>
+                        <div class="value" id="q_unloaded">--</div>
+                    </div>
+                    <div class="metric">
+                        <div class="label">Threshold Pump Rate (w_thr)</div>
+                        <div class="value" id="w_thr">--</div>
+                    </div>
+                    <div class="metric">
+                        <div class="label">Mode Volume (V_m)</div>
+                        <div class="value" id="mode_vol">--</div>
+                    </div>
+                </div>
+                
+                <button onclick="resetToDefault()">↺ Reset to Default (Sapphire)</button>
+            </div>
+            
+            <!-- Right: Plots -->
+            <div class="plot-area">
+                <div class="plot-card">
+                    <h3>📈 S-Parameters | Resonant Response <span id="coupling_status" class="status-badge status-warning">Calculating...</span></h3>
+                    <div id="s_params_plot" style="height: 450px;"></div>
+                </div>
+                
+                <div class="plot-card">
+                    <h3>🔍 Quality Factor & Purcell Analysis</h3>
+                    <div id="q_purcell_plot" style="height: 400px;"></div>
+                </div>
+                
+                <div class="plot-card">
+                    <h3>🎛️ Cooperativity vs Parameter Sweep</h3>
+                    <div id="cooperativity_plot" style="height: 350px;"></div>
+                </div>
+                
+                <div class="plot-card">
+                    <h3>📐 Field Distribution | Magnetic Sweet Spot (2.1mm x 2.1mm)</h3>
+                    <div id="field_distribution" style="height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>Based on quantum theory of diamond masers | Zollitsch & Breeze, Phys. Rev. A 111, 053714 (2025)</p>
+        <p>Design criteria: Maximize Q/V_m for Purcell-enhanced emission | Critical coupling β ≈ 1 for optimal output power</p>
+        <p style="margin-top: 0.5rem; font-size:0.8rem;">🎯 Sweet spot: 2.1mm x 2.1mm for diamond NV-center placement</p>
+    </footer>
+    
+    <script>
+        // Constants from the paper
+        const C_LIGHT = 3e8;
+        const MU0 = 4 * Math.PI * 1e-7;
+        const GAMMA_E = 2.8e6; // Hz/G, electron gyromagnetic ratio for NV
+        const PLANCK = 6.626e-34;
+        const HBAR = 1.0546e-34;
+        
+        // Reference parameters from Zollitsch & Breeze 2025
+        let params = {
+            f_target: 2.87e9,
+            epsilon_r: 10.0,
+            ring_radius: 5.0e-3,
+            coupling_gap: 0.15e-3,
+            q_loaded: 5000,
+            spin_concentration: 5e22, // m^-3
+            pump_rate: 200
+        };
+        
+        // DOM elements binding
+        function bindSliders() {
+            const sliders = ['freq_target', 'epsilon_r', 'ring_radius', 'coupling_gap', 'q_factor', 'spin_conc', 'pump_rate'];
+            sliders.forEach(id => {
+                const slider = document.getElementById(id);
+                if (slider) {
+                    slider.addEventListener('input', (e) => {
+                        let val = parseFloat(e.target.value);
+                        if (id === 'spin_conc') val = parseFloat(e.target.value);
+                        if (id === 'freq_target') params.f_target = val * 1e9;
+                        else if (id === 'epsilon_r') params.epsilon_r = val;
+                        else if (id === 'ring_radius') params.ring_radius = val * 1e-3;
+                        else if (id === 'coupling_gap') params.coupling_gap = val * 1e-3;
+                        else if (id === 'q_factor') params.q_loaded = val;
+                        else if (id === 'spin_conc') params.spin_concentration = val * 1e6; // cm^-3 to m^-3
+                        else if (id === 'pump_rate') params.pump_rate = val;
+                        
+                        updateDisplay(id, val);
+                        updateAllCalculations();
+                    });
+                }
+            });
+        }
+        
+        function updateDisplay(id, val) {
+            const display = document.getElementById(`${id}_val`);
+            if (display) {
+                if (id === 'spin_conc') display.innerText = val.toExponential(2);
+                else if (id === 'freq_target') display.innerText = val.toFixed(3);
+                else if (id === 'ring_radius') display.innerText = val.toFixed(2);
+                else if (id === 'coupling_gap') display.innerText = val.toFixed(3);
+                else display.innerText = val;
+            }
+        }
+        
+        // Calculate effective wavelength and resonance
+        function calculateEffectiveParams() {
+            const lambda0 = C_LIGHT / params.f_target;
+            const epsilon_eff = (params.epsilon_r + 1) / 2; // Microstrip approximation
+            const lambda_eff = lambda0 / Math.sqrt(epsilon_eff);
+            const expected_resonance = C_LIGHT / (2 * params.ring_radius * Math.sqrt(params.epsilon_r));
+            
+            return { lambda0, lambda_eff, expected_resonance, epsilon_eff };
+        }
+        
+        // Calculate cooperativity C = g²N/κγ⊥
+        function calculateCooperativity() {
+            // Mode volume approximation (cylindrical)
+            const mode_volume = Math.PI * Math.pow(params.ring_radius, 2) * 0.5e-3; // height 0.5mm
+            const N_spins = params.spin_concentration * mode_volume;
+            
+            // Coupling strength g = γ_e * B_vac
+            // B_vac = sqrt(μ₀ħω/2V_m)
+            const B_vac = Math.sqrt(MU0 * HBAR * params.f_target / (2 * mode_volume));
+            const g = GAMMA_E * 2 * Math.PI * B_vac * 1e-4; // Convert to Hz
+            
+            // Cavity decay rate κ = ω/Q
+            const kappa = params.f_target / params.q_loaded;
+            
+            // Spin dephasing rate γ⊥ = 1/T₂* (T₂* ~ 1 μs for NV at RT)
+            const gamma_perp = 1e6; // 1 MHz
+            
+            const cooperativity = (Math.pow(g, 2) * N_spins) / (kappa * gamma_perp);
+            
+            return { cooperativity, mode_volume, N_spins, g, kappa, gamma_perp };
+        }
+        
+        // Calculate Purcell factor F_m = Q/V_m * (3λ³/4π²)
+        function calculatePurcell() {
+            const lambda0 = C_LIGHT / params.f_target;
+            const { mode_volume } = calculateCooperativity();
+            const purcell_factor = (params.q_loaded / mode_volume) * (3 * Math.pow(lambda0, 3) / (4 * Math.PI * Math.PI));
+            return purcell_factor;
+        }
+        
+        // Generate S-parameters (Lorentzian resonance)
+        function generateSParameters() {
+            const freqs = [];
+            const s11_db = [];
+            const s21_db = [];
+            
+            const f_center = params.f_target;
+            const bw = f_center / params.q_loaded;
+            
+            for (let f = 2.5e9; f <= 3.2e9; f += 0.005e9) {
+                freqs.push(f / 1e9);
+                const detuning = (f - f_center) / bw;
+                const s21_linear = 1 / Math.sqrt(1 + Math.pow(detuning, 2));
+                const s21_db_val = -20 * Math.log10(s21_linear);
+                const s11_db_val = -10 * Math.log10(1 + Math.pow(detuning, 2));
+                
+                s21_db.push(Math.min(0, -s21_db_val));
+                s11_db.push(Math.min(0, -s11_db_val * 0.8));
+            }
+            
+            return { freqs, s11_db, s21_db, f_center: f_center / 1e9 };
+        }
+        
+        // Calculate threshold pump rate
+        function calculateThreshold() {
+            const { cooperativity } = calculateCooperativity();
+            const gamma_spin = 200; // s^-1, spin-lattice relaxation
+            const w_thr = gamma_spin / (cooperativity - 1);
+            return w_thr > 0 ? w_thr : Infinity;
+        }
+        
+        // Update all plots and metrics
+        function updateAllCalculations() {
+            // Update metrics
+            const { cooperativity, mode_volume, N_spins, g, kappa } = calculateCooperativity();
+            const purcell = calculatePurcell();
+            const q_unloaded = params.q_loaded * 1.5; // Approximate unloaded Q
+            const w_thr = calculateThreshold();
+            
+            document.getElementById('cooperativity').innerHTML = cooperativity.toExponential(2);
+            document.getElementById('purcell').innerHTML = purcell.toExponential(2);
+            document.getElementById('q_unloaded').innerHTML = Math.round(q_unloaded);
+            document.getElementById('w_thr').innerHTML = w_thr < 1000 ? w_thr.toFixed(0) + ' s⁻¹' : '∞ (below threshold)';
+            document.getElementById('mode_vol').innerHTML = (mode_volume * 1e9).toFixed(2) + ' mm³';
+            
+            // Update coupling status
+            const couplingStatus = document.getElementById('coupling_status');
+            const beta = params.coupling_gap / 0.15e-3; // Normalized coupling
+            if (Math.abs(beta - 1) < 0.2) {
+                couplingStatus.innerHTML = '✓ Critical Coupling (β≈1)';
+                couplingStatus.className = 'status-badge status-good';
+            } else if (beta < 0.8) {
+                couplingStatus.innerHTML = '⚠ Undercoupled (β<1)';
+                couplingStatus.className = 'status-badge status-warning';
+            } else {
+                couplingStatus.innerHTML = '⚠ Overcoupled (β>1)';
+                couplingStatus.className = 'status-badge status-warning';
+            }
+            
+            // Plot S-parameters
+            const s_params = generateSParameters();
+            const s_trace1 = {
+                x: s_params.freqs,
+                y: s_params.s11_db,
+                mode: 'lines',
+                name: 'S₁₁ (Return Loss)',
+                line: { color: '#3498db', width: 2 }
+            };
+            const s_trace2 = {
+                x: s_params.freqs,
+                y: s_params.s21_db,
+                mode: 'lines',
+                name: 'S₂₁ (Insertion Loss)',
+                line: { color: '#e94560', width: 2 }
+            };
+            const s_layout = {
+                title: `Resonance at ${s_params.f_center.toFixed(3)} GHz | Q = ${params.q_loaded}`,
+                xaxis: { title: 'Frequency (GHz)', gridcolor: '#333', color: '#fff' },
+                yaxis: { title: 'Magnitude (dB)', gridcolor: '#333', color: '#fff' },
+                plot_bgcolor: 'rgba(0,0,0,0.3)',
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#fff' },
+                hovermode: 'closest'
+            };
+            Plotly.newPlot('s_params_plot', [s_trace1, s_trace2], s_layout, { responsive: true });
+            
+            // Q vs Purcell plot
+            const q_range = Array.from({length: 20}, (_, i) => 1000 + i * 1000);
+            const purcell_range = q_range.map(q => (q / 5e-9) * 1e-15);
+            const q_trace = {
+                x: q_range,
+                y: purcell_range,
+                mode: 'lines+markers',
+                name: 'Purcell Factor vs Q',
+                line: { color: '#2ecc71', width: 2 },
+                marker: { size: 6, color: '#2ecc71' }
+            };
+            const q_layout = {
+                title: 'Purcell Enhancement: F_m ∝ Q/V_m',
+                xaxis: { title: 'Quality Factor (Q)', gridcolor: '#333', color: '#fff' },
+                yaxis: { title: 'Purcell Factor (F_m)', gridcolor: '#333', color: '#fff', type: 'log' },
+                plot_bgcolor: 'rgba(0,0,0,0.3)',
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#fff' }
+            };
+            Plotly.newPlot('q_purcell_plot', [q_trace], q_layout, { responsive: true });
+            
+            // Cooperativity vs parameter sweep
+            const spin_range = Array.from({length: 20}, (_, i) => 1e16 + i * 5e16);
+            const coop_range = spin_range.map(n => {
+                const test_coop = (Math.pow(g, 2) * (n * 1e6 * mode_volume)) / (kappa * 1e6);
+                return Math.min(test_coop, 100);
+            });
+            const coop_trace = {
+                x: spin_range.map(s => s / 1e16),
+                y: coop_range,
+                mode: 'lines+markers',
+                name: 'Cooperativity C',
+                line: { color: '#e94560', width: 2 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(233, 69, 96, 0.2)'
+            };
+            const coop_layout = {
+                title: 'Collective Cooperativity vs Spin Concentration',
+                xaxis: { title: 'Spin Concentration (×10¹⁶ cm⁻³)', gridcolor: '#333', color: '#fff' },
+                yaxis: { title: 'Cooperativity C', gridcolor: '#333', color: '#fff' },
+                plot_bgcolor: 'rgba(0,0,0,0.3)',
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#fff' },
+                shapes: [{
+                    type: 'line',
+                    y0: 1, y1: 1,
+                    x0: 0, x1: 20,
+                    line: { color: '#f39c12', width: 2, dash: 'dash' },
+                    name: 'Maser Threshold (C=1)'
+                }]
+            };
+            Plotly.newPlot('cooperativity_plot', [coop_trace], coop_layout, { responsive: true });
+            
+            // Field distribution (2D heatmap of magnetic field)
+            const size = 50;
+            const x_vals = Array.from({length: size}, (_, i) => -5 + i * 10 / size);
+            const y_vals = Array.from({length: size}, (_, i) => -5 + i * 10 / size);
+            const z_vals = [];
+            for (let i = 0; i < size; i++) {
+                const row = [];
+                for (let j = 0; j < size; j++) {
+                    const r = Math.sqrt(x_vals[i]*x_vals[i] + y_vals[j]*y_vals[j]);
+                    const field = Math.exp(-Math.pow(r/2.5, 2)) * (1 + 0.3 * Math.cos(2 * Math.PI * r / 2));
+                    row.push(field);
+                }
+                z_vals.push(row);
+            }
+            const field_trace = {
+                z: z_vals,
+                type: 'heatmap',
+                colorscale: 'Hot',
+                showscale: true,
+                colorbar: { title: '|B| (a.u.)', tickfont: { color: '#fff' }, titlefont: { color: '#fff' } }
+            };
+            const field_layout = {
+                title: 'Magnetic Field Distribution | Sweet Spot (2.1mm x 2.1mm)',
+                xaxis: { title: 'x (mm)', gridcolor: '#333', color: '#fff' },
+                yaxis: { title: 'y (mm)', gridcolor: '#333', color: '#fff' },
+                plot_bgcolor: 'rgba(0,0,0,0.3)',
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: '#fff' },
+                shapes: [{
+                    type: 'rect',
+                    x0: -1.05, x1: 1.05,
+                    y0: -1.05, y1: 1.05,
+                    line: { color: '#2ecc71', width: 3, dash: 'dash' },
+                    fillcolor: 'rgba(46, 204, 113, 0.1)'
+                }]
+            };
+            Plotly.newPlot('field_distribution', [field_trace], field_layout, { responsive: true });
+        }
+        
+        function resetToDefault() {
+            document.getElementById('freq_target').value = 2.87;
+            document.getElementById('epsilon_r').value = 10.0;
+            document.getElementById('ring_radius').value = 5.0;
+            document.getElementById('coupling_gap').value = 0.15;
+            document.getElementById('q_factor').value = 5000;
+            document.getElementById('spin_conc').value = 5e16;
+            document.getElementById('pump_rate').value = 200;
+            
+            params = {
+                f_target: 2.87e9,
+                epsilon_r: 10.0,
+                ring_radius: 5.0e-3,
+                coupling_gap: 0.15e-3,
+                q_loaded: 5000,
+                spin_concentration: 5e22,
+                pump_rate: 200
+            };
+            
+            ['freq_target', 'epsilon_r', 'ring_radius', 'coupling_gap', 'q_factor', 'spin_conc', 'pump_rate'].forEach(id => {
+                const val = document.getElementById(id).value;
+                updateDisplay(id, parseFloat(val));
+            });
+            
+            updateAllCalculations();
+        }
+        
+        // Initialize
+        bindSliders();
+        updateAllCalculations();
+    </script>
+</body>
+</html>
